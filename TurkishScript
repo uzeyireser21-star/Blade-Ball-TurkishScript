@@ -1,0 +1,179 @@
+-- ====================================================================
+-- TurkishScripter - Integrated UI Framework
+-- Description: Clean UI Framework with optimization tools and keybind toggles.
+-- Supported: Universal / Delta Executor Compatible
+-- ====================================================================
+
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- 1. SCREEN GUI CONTAINER
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TurkishScripterV2"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Protect GUI from being detected or deleted by basic scripts
+if gethui then
+    ScreenGui.Parent = gethui()
+elseif syn and syn.protect_gui then
+    syn.protect_gui(ScreenGui)
+    ScreenGui.Parent = CoreGui
+else
+    ScreenGui.Parent = PlayerGui
+end
+
+-- 2. MAIN INTERFACE FRAME
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 450, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -225, 0.5, -160)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true -- Allows moving the frame around the screen
+MainFrame.Parent = ScreenGui
+
+-- Modern Smooth Corners
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+-- 3. TITLE BAR
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Size = UDim2.new(1, -20, 0, 45)
+TitleLabel.Position = UDim2.new(0, 15, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "TurkishScripter // Developer Console"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextSize = 18
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = MainFrame
+
+-- Subtitle for Keybind Info
+local SubtitleLabel = Instance.new("TextLabel")
+SubtitleLabel.Name = "SubtitleLabel"
+SubtitleLabel.Size = UDim2.new(1, -20, 0, 20)
+SubtitleLabel.Position = UDim2.new(0, 15, 0, 30)
+SubtitleLabel.BackgroundTransparency = 1
+SubtitleLabel.Text = "Press [RightShift] to Show/Hide Menu"
+SubtitleLabel.TextColor3 = Color3.fromRGB(130, 130, 130)
+SubtitleLabel.Font = Enum.Font.SourceSansItalic
+SubtitleLabel.TextSize = 13
+SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+SubtitleLabel.Parent = MainFrame
+
+-- 4. SCROLLABLE CONTENT AREA
+local ContentFrame = Instance.new("ScrollingFrame")
+ContentFrame.Name = "ContentFrame"
+ContentFrame.Size = UDim2.new(1, -30, 1, -75)
+ContentFrame.Position = UDim2.new(0, 15, 0, 65)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.ScrollBarThickness = 4
+ContentFrame.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
+ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 400) 
+ContentFrame.Parent = MainFrame
+
+-- Auto-arranges all buttons neatly
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Parent = ContentFrame
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Padding = UDim.new(0, 8)
+
+-- 5. REUSABLE TOGGLE COMPONENT
+local function createToggle(name, description, callback)
+    local ToggleButton = Instance.new("TextButton")
+    ToggleButton.Name = name .. "Toggle"
+    ToggleButton.Size = UDim2.new(1, -10, 0, 40)
+    ToggleButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    ToggleButton.Text = "  " .. name .. " [OFF]"
+    ToggleButton.TextColor3 = Color3.fromRGB(220, 220, 220)
+    ToggleButton.Font = Enum.Font.SourceSansBold
+    ToggleButton.TextSize = 15
+    ToggleButton.TextXAlignment = Enum.TextXAlignment.Left
+    ToggleButton.Parent = ContentFrame
+
+    local ButtonCorner = Instance.new("UICorner")
+    ButtonCorner.CornerRadius = UDim.new(0, 6)
+    ButtonCorner.Parent = ToggleButton
+
+    -- Small subtitle inside the button for description
+    local DescLabel = Instance.new("TextLabel")
+    DescLabel.Size = UDim2.new(1, -20, 0, 15)
+    DescLabel.Position = UDim2.new(0, 10, 0, 22)
+    DescLabel.BackgroundTransparency = 1
+    DescLabel.Text = description
+    DescLabel.TextColor3 = Color3.fromRGB(140, 140, 140)
+    DescLabel.Font = Enum.Font.SourceSans
+    DescLabel.TextSize = 11
+    DescLabel.TextXAlignment = Enum.TextXAlignment.Left
+    DescLabel.Parent = ToggleButton
+
+    local isEnabled = false
+    ToggleButton.MouseButton1Click:Connect(function()
+        isEnabled = not isEnabled
+        if isEnabled then
+            ToggleButton.BackgroundColor3 = Color3.fromRGB(0, 140, 90) -- Green when active
+            ToggleButton.Text = "  " .. name .. " [ON]"
+            ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            ToggleButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35) -- Dark gray when inactive
+            ToggleButton.Text = "  " .. name .. " [OFF]"
+            ToggleButton.TextColor3 = Color3.fromRGB(220, 220, 220)
+        end
+        task.spawn(callback, isEnabled) -- Safe execution of the callback
+    end)
+end
+
+-- ====================================================================
+-- 6. INTERFACE FEATURES & LOGIC
+-- ====================================================================
+
+-- Feature 1: Graphics Optimization (Anti-Lag)
+createToggle(
+    "Anti-Lag Optimizer", 
+    "Lowers core engine rendering details to increase FPS stability.",
+    function(state)
+        if state then
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        else
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+        end
+    end
+)
+
+-- Feature 2: Manual Timing System Setup
+createToggle(
+    "Manual Calculation Mode", 
+    "Enables custom key tracking logs in the background console.",
+    function(state)
+        if state then
+            print("[TurkishScripter] Manual telemetry logging enabled.")
+        else
+            print("[TurkishScripter] Manual telemetry logging disabled.")
+        end
+    end
+)
+
+-- ====================================================================
+-- 7. KEYBOARD TOGGLE SYSTEM (SHOW / HIDE)
+-- ====================================================================
+local ToggleKey = Enum.KeyCode.RightShift
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    -- Ignore inputs if the player is typing in the game chat
+    if gameProcessed then return end
+    
+    if input.KeyCode == ToggleKey then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+end)
+
+print("[TurkishScripter] System initialized successfully. Press RightShift to manage UI.")
